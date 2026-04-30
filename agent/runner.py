@@ -1,5 +1,6 @@
 
 import logging
+import os
 from contextlib import asynccontextmanager
 from typing import AsyncGenerator
 
@@ -9,11 +10,30 @@ from agents import (
     OpenAIChatCompletionsModel,
 )
 from agents.mcp import MCPServerStreamableHttp
-from openai import AsyncOpenAI
 
 from config import settings
 
 logger = logging.getLogger(__name__)
+
+
+# ---------------------------------------------------------------------------
+# Langfuse — set env vars before importing langfuse.openai so the SDK picks
+# them up at import time. Tracing is a no-op when credentials are absent.
+# ---------------------------------------------------------------------------
+
+if settings.langfuse_enabled:
+    os.environ.setdefault("LANGFUSE_SECRET_KEY", settings.langfuse_secret_key)
+    os.environ.setdefault("LANGFUSE_PUBLIC_KEY", settings.langfuse_public_key)
+    os.environ.setdefault("LANGFUSE_HOST", settings.langfuse_host)
+    from langfuse.openai import AsyncOpenAI
+    from langfuse import observe
+else:
+    from openai import AsyncOpenAI
+
+    def observe(fn=None, **_kwargs):  # passthrough shim when Langfuse is disabled
+        if fn is not None:
+            return fn
+        return lambda f: f
 
 
 # ---------------------------------------------------------------------------
@@ -79,6 +99,7 @@ async def _mcp_server():
         yield server
 
 
+@observe(name="meridian_support_agent")
 async def run_agent(user_message: str, conversation_history: list[dict] | None = None) -> str:
     """
     Run the support agent for a single user turn.

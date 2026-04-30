@@ -18,9 +18,18 @@ class Settings(BaseSettings):
     # Remote MCP server URL — set via MCP_SERVER_URL env var.
     mcp_server_url: str = "https://order-mcp-74afyau24q-uc.a.run.app/mcp"
 
+    # Langfuse tracing — leave blank to disable tracing
+    langfuse_secret_key: str = ""
+    langfuse_public_key: str = ""
+    langfuse_host: str = "https://cloud.langfuse.com"
+
     @property
     def is_production(self) -> bool:
         return self.app_env == "production"
+
+    @property
+    def langfuse_enabled(self) -> bool:
+        return bool(self.langfuse_secret_key and self.langfuse_public_key)
 
 
 settings = Settings()
