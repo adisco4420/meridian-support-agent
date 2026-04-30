@@ -30,6 +30,7 @@ packages = ["agent", "api"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
+addopts = "--tb=short"
 
 [dependency-groups]
 dev = [
